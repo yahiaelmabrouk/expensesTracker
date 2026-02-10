@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="./taskpane.css" />
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+</head>
+
+<body>
+  <!-- ===== Header ===== -->
+  <header class="app-header">
+    <div class="header-left">
+      <svg class="header-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1v22M17 5H9.5a3.5 3.5 0 1 0 0 7h5a3.5 3.5 0 1 1 0 7H6"/>
+      </svg>
+      <h1>Expense Tracker</h1>
+    </div>
+    <button id="btnToggleForm" class="btn btn-sm" title="Add a new expense">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      Add Expense
+    </button>
+  </header>
+
+  <!-- ===== Add Expense Form ===== -->
+  <section class="expense-form-section" id="expenseFormSection" style="display:none;">
+    <h2 class="section-title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      New Expense
+    </h2>
+    <form id="expenseForm" class="expense-form" autocomplete="off">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inputDate">Date</label>
+          <input type="date" id="inputDate" required />
+        </div>
+        <div class="form-group">
+          <label for="inputAmount">Amount ($)</label>
+          <input type="number" id="inputAmount" min="0.01" step="0.01" placeholder="0.00" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="inputCategory">Category</label>
+          <select id="inputCategory" required>
+            <option value="" disabled selected>Select category</option>
+            <option value="Food">Food</option>
+            <option value="Rent">Rent</option>
+            <option value="Bills">Bills</option>
+            <option value="Transport">Transport</option>
+            <option value="Entertainment">Entertainment</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Health">Health</option>
+            <option value="Education">Education</option>
+            <option value="Travel">Travel</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="inputPayment">Payment Method</label>
+          <select id="inputPayment" required>
+            <option value="" disabled selected>Select method</option>
+            <option value="Card">Card</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank">Bank Transfer</option>
+            <option value="Digital Wallet">Digital Wallet</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="inputDescription">Description</label>
+        <input type="text" id="inputDescription" placeholder="e.g. Grocery shopping" required />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="btnSubmitExpense">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          Add to Sheet
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnCancelForm">Cancel</button>
+      </div>
+      <div id="formMessage" class="form-message" style="display:none;"></div>
+    </form>
+  </section>
+
+  <!-- ===== Filters ===== -->
+  <section class="filters-bar" id="filtersBar">
+    <div class="filter-group">
+      <label for="filterStartDate">From</label>
+      <input type="date" id="filterStartDate" />
+    </div>
+    <div class="filter-group">
+      <label for="filterEndDate">To</label>
+      <input type="date" id="filterEndDate" />
+    </div>
+    <div class="filter-group">
+      <label for="filterCategory">Category</label>
+      <select id="filterCategory"><option value="All">All</option></select>
+    </div>
+    <div class="filter-group">
+      <label for="filterPayment">Payment</label>
+      <select id="filterPayment"><option value="All">All</option></select>
+    </div>
+    <button id="btnRefresh" class="btn btn-primary btn-sm" title="Refresh data from sheet">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      Refresh
+    </button>
+  </section>
+
+  <!-- ===== KPI Cards ===== -->
+  <section class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Spent</span>
+      <span class="kpi-value" id="kpiTotal">$0.00</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Transactions</span>
+      <span class="kpi-value" id="kpiCount">0</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Avg / Transaction</span>
+      <span class="kpi-value" id="kpiAvg">$0.00</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Largest Expense</span>
+      <span class="kpi-value" id="kpiMax">$0.00</span>
+    </div>
+    <div class="kpi-card kpi-card--accent">
+      <span class="kpi-label">Top Category</span>
+      <span class="kpi-value" id="kpiTopCat">—</span>
+    </div>
+  </section>
+
+  <!-- ===== Alerts ===== -->
+  <section class="alerts-section" id="alertsSection" style="display:none;">
+    <h2 class="section-title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Overspending Alerts
+    </h2>
+    <div id="alertsList"></div>
+  </section>
+
+  <!-- ===== Charts ===== -->
+  <section class="chart-section">
+    <h2 class="section-title">Spending by Category</h2>
+    <div class="chart-container chart-container--pie">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </section>
+
+  <section class="chart-section">
+    <h2 class="section-title">Monthly Trend</h2>
+    <div class="chart-container">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </section>
+
+  <section class="chart-section">
+    <h2 class="section-title">By Payment Method</h2>
+    <div class="chart-container">
+      <canvas id="barChart"></canvas>
+    </div>
+  </section>
+
+  <!-- ===== Budget Manager ===== -->
+  <section class="budget-section">
+    <h2 class="section-title">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+      Monthly Budgets
+    </h2>
+    <div id="budgetList" class="budget-list"></div>
+  </section>
+
+  <!-- ===== Recent Transactions ===== -->
+  <section class="table-section">
+    <h2 class="section-title">Recent Transactions</h2>
+    <div class="table-wrap">
+      <table id="recentTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Payment</th>
+          </tr>
+        </thead>
+        <tbody id="recentBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== Footer ===== -->
+  <footer class="app-footer">
+    <span>Expense Tracker Add-in &bull; Office.js + Chart.js</span>
+  </footer>
+
+  <script type="module" src="./taskpane.js"></script>
+</body>
+</html>
